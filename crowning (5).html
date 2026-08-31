@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crown & Conquest</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #111318;
+    color: #e8e8e8;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+header {
+    height: 70px;
+    background: #191c24;
+    border-bottom: 2px solid #8f7438;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+}
+
+.title {
+    font-size: 27px;
+    color: #d6b45b;
+    letter-spacing: 2px;
+}
+
+#turnDisplay {
+    font-size: 18px;
+}
+
+.game {
+    display: flex;
+    min-height: calc(100vh - 70px);
+}
+
+.map-area {
+    flex: 1;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+}
+
+#map {
+    display: grid;
+    grid-template-columns: repeat(12, 61px);
+    grid-template-rows: repeat(10, 61px);
+    gap: 3px;
+    background: #07080b;
+    padding: 4px;
+    border: 3px solid #705b2e;
+    box-shadow: 0 0 30px #000;
+}
+
+.tile {
+    width: 61px;
+    height: 61px;
+    border: 1px solid #292c34;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 9px;
+    transition: .12s;
+    position: relative;
+    user-select: none;
+}
+
+.tile:hover {
+    filter: brightness(1.35);
+    transform: scale(1.04);
+    z-index: 2;
+}
+
+.player {
+    background: #28558c;
+}
+
+.draven {
+    background: #843838;
+}
+
+.veyra {
+    background: #36764b;
+}
+
+.solmere {
+    background: #68418a;
+}
+
+.ironholm {
+    background: #b8960c;
+}
+
+.neutral {
+    background: #55585e;
+}
+
+.fortress {
+    font-size: 13px;
+}
+
+.city {
+    font-size: 12px;
+}
+
+.farm {
+    font-size: 12px;
+}
+
+.sidebar {
+    width: 365px;
+    background: #191c24;
+    border-left: 2px solid #393c45;
+    padding: 15px;
+    overflow-y: auto;
+}
+
+.section {
+    background: #111318;
+    border: 1px solid #343741;
+    padding: 11px;
+    margin-bottom: 11px;
+}
+
+.section h2 {
+    margin: 0 0 9px;
+    color: #d6b45b;
+    font-size: 16px;
+}
+
+.resources {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.resource {
+    background: #20232b;
+    padding: 8px;
+    border: 1px solid #30333c;
+    font-size: 13px;
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+button {
+    background: #272b34;
+    color: #eee;
+    border: 1px solid #555a66;
+    padding: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+button:hover {
+    background: #383d48;
+}
+
+button.active {
+    background: #705b2e;
+    border-color: #d6b45b;
+}
+
+.end {
+    width: 100%;
+    background: #6e5120;
+    border-color: #d6b45b;
+    font-size: 16px;
+}
+
+#log {
+    height: 205px;
+    overflow-y: auto;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.log-line {
+    border-bottom: 1px solid #22252d;
+    padding: 3px 0;
+}
+
+.warning {
+    color: #d87575;
+}
+
+.good {
+    color: #82c58c;
+}
+
+.info {
+    color: #9cb9d9;
+}
+
+.goldText {
+    color: #e1bf58;
+}
+
+#insight {
+    color: #d6b45b;
+    font-style: italic;
+    line-height: 1.45;
+    font-size: 13px;
+}
+
+.small {
+    font-size: 11px;
+    color: #aaa;
+}
+
+/* ===== STOCK PANEL ===== */
+
+.stock-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.72);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+}
+
+.stock-overlay.open {
+    display: flex;
+}
+
+.stock-panel {
+    background: #191c24;
+    border: 2px solid #8f7438;
+    box-shadow: 0 0 30px #000;
+    width: 380px;
+    max-width: 90vw;
+    padding: 18px;
+}
+
+.stock-panel h2 {
+    margin: 0 0 4px;
+    color: #d6b45b;
+    font-size: 19px;
+}
+
+.stock-panel .stock-sub {
+    color: #aaa;
+    font-size: 12px;
+    margin-bottom: 14px;
+}
+
+.stock-panel h3 {
+    margin: 0 0 8px;
+    color: #d6b45b;
+    font-size: 14px;
+    border-bottom: 1px solid #343741;
+    padding-bottom: 5px;
+}
+
+.stock-section {
+    background: #111318;
+    border: 1px solid #343741;
+    padding: 10px;
+    margin-bottom: 12px;
+}
+
+.stock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid #22252d;
+}
+
+.stock-row:last-child {
+    border-bottom: none;
+}
+
+.stock-row-label {
+    flex: 1;
+}
+
+.stock-row-name {
+    font-size: 13px;
+}
+
+.stock-row-cost {
+    font-size: 11px;
+    color: #e1bf58;
+}
+
+.stock-row button {
+    font-size: 12px;
+    padding: 7px 10px;
+    white-space: nowrap;
+}
+
+.stock-row button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    background: #272b34;
+}
+
+.stock-close {
+    width: 100%;
+    background: #6e5120;
+    border-color: #d6b45b;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+/* ===== START SCREEN ===== */
+
+.hidden {
+    display: none !important;
+}
+
+.start-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, #1c2030 0%, #08090c 100%);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.start-panel {
+    background: #191c24;
+    border: 2px solid #8f7438;
+    box-shadow: 0 0 40px #000;
+    padding: 34px;
+    width: 480px;
+    max-width: 90vw;
+    text-align: center;
+}
+
+.start-panel .title {
+    font-size: 32px;
+    padding: 0;
+    margin-bottom: 6px;
+}
+
+.start-sub {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 26px;
+}
+
+.mode-card {
+    background: #111318;
+    border: 1px solid #343741;
+    padding: 16px;
+    margin-bottom: 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.mode-card:hover {
+    border-color: #d6b45b;
+    background: #20232b;
+}
+
+.mode-card h3 {
+    margin: 0 0 6px;
+    color: #d6b45b;
+    font-size: 17px;
+}
+
+.mode-card p {
+    margin: 0;
+    color: #bbb;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mode-card .mode-tag {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #e1bf58;
+}
+
+/* smaller tiles for the larger Hard-mode board */
+.tile-small {
+    width: 40px !important;
+    height: 40px !important;
+    font-size: 7px !important;
+}
+
+/* ===== BATTLE FLASH ===== */
+
+@keyframes flashGood {
+    0% { background-color: rgba(80, 220, 120, .35); }
+    100% { background-color: transparent; }
+}
+
+@keyframes flashBad {
+    0% { background-color: rgba(220, 80, 80, .35); }
+    100% { background-color: transparent; }
+}
+
+.flash-good {
+    animation: flashGood .6s ease-out;
+}
+
+.flash-bad {
+    animation: flashBad .6s ease-out;
+}
+
+@media(max-width: 900px) {
+    .game {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        border-left: 0;
+        border-top: 2px solid #393c45;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== START SCREEN ===== -->
+<div id="startOverlay" class="start-overlay">
+<div class="start-panel">
+
+<div class="title">♛ CROWN & CONQUEST</div>
+<div class="start-sub">Choose your challenge, ruler.</div>
+
+<div class="mode-card" onclick="startGame('easy')">
+<h3>⚔ EASY</h3>
+<p>The classic 12×10 realm. Three rival kingdoms — Draven, Veyra, and Solmere — contest the land with you.</p>
+<div class="mode-tag">Standard board · Standard AI</div>
+</div>
+
+<div class="mode-card" onclick="startGame('hard')">
+<h3>🔥 HARD</h3>
+<p>A vast 19×19 realm. A fourth rival, the iron-forged kingdom of <b>Ironholm</b>, joins the fray as strong as Veyra — and every AI kingdom fights smarter and more aggressively.</p>
+<div class="mode-tag">Bigger board · Extra kingdom · Smarter AI</div>
+</div>
+
+<div class="mode-card" onclick="startGame('sandbox')">
+<h3>💰 SANDBOX</h3>
+<p>The standard realm, but Gold is unlimited from the start. Claim, attack, arm up, and forge peace treaties freely — no economy to manage.</p>
+<div class="mode-tag">Standard board · Unlimited Gold</div>
+</div>
+
+</div>
+</div>
+
+<div id="gameWrapper" class="hidden">
+
+<header>
+    <div class="title">♛ CROWN & CONQUEST</div>
+    <div id="turnDisplay">TURN 1</div>
+</header>
+
+<div class="game">
+
+<div class="map-area">
+    <div id="map"></div>
+</div>
+
+<aside class="sidebar">
+
+<div class="section">
+<h2>ROYAL RESOURCES</h2>
+
+<div class="resources">
+
+<div class="resource">
+🪙 Gold:
+<b id="gold">600</b>
+</div>
+
+<div class="resource">
+🌾 Food:
+<b id="food">350</b>
+</div>
+
+<div class="resource">
+⚔️ Army:
+<b id="army">0</b>
+</div>
+
+<div class="resource">
+👑 Influence:
+<b id="influence">60</b>
+</div>
+
+</div>
+</div>
+
+
+<div class="section">
+
+<h2>COMMANDS</h2>
+
+<p>
+Actions:
+<b id="actions">3</b> / 3
+</p>
+
+<div class="actions">
+
+<button id="attackBtn"
+onclick="chooseAction('attack')">
+⚔ ATTACK
+</button>
+
+<button id="allyBtn"
+onclick="chooseAction('ally')">
+🤝 ALLY
+</button>
+
+<button id="claimBtn"
+onclick="chooseAction('claim')">
+🏴 CLAIM
+</button>
+
+<button id="defendBtn"
+onclick="chooseAction('defend')">
+🛡 DEFEND
+</button>
+
+<button id="buildBtn"
+onclick="chooseAction('build')">
+🏗 BUILD
+</button>
+
+<button id="spyBtn"
+onclick="chooseAction('spy')">
+🕵 SPY
+</button>
+
+<button id="stockBtn"
+onclick="chooseAction('stock')">
+🏪 STOCK
+</button>
+
+<button onclick="royalInsight()">
+♛ INSIGHT
+</button>
+
+</div>
+
+<br>
+
+<button class="end"
+onclick="endTurn()">
+END TURN
+</button>
+
+</div>
+
+
+<div class="section">
+
+<h2>SELECTED COMMAND</h2>
+
+<div id="commandText">
+No command selected.
+</div>
+
+<p class="small">
+CLAIM: Click a gray territory next to yours.
+<br>
+ATTACK: Click an enemy territory next to yours.
+<br>
+ALLY: Click an enemy territory to offer that kingdom peace (3300 Gold).
+<br>
+STOCK: Click your territory to buy/upgrade weapons (🔫 Machinery 1000g, 🚀 Missile 3000g) or upgrade its fortress (max level 3).
+</p>
+
+</div>
+
+
+<div class="section">
+
+<h2>ROYAL INSIGHT</h2>
+
+<div id="insight">
+Your kingdom awaits your command.
+</div>
+
+</div>
+
+
+<div class="section">
+
+<h2>ROYAL CHRONICLE</h2>
+
+<div id="log"></div>
+
+</div>
+
+</aside>
+
+</div>
+
+</div>
+
+<!-- ===== STOCK PANEL ===== -->
+<div id="stockOverlay" class="stock-overlay">
+<div class="stock-panel">
+
+<h2>🏪 ARMORY</h2>
+<div class="stock-sub" id="stockTileLabel">Province</div>
+
+<div class="stock-section">
+<h3>Weapons</h3>
+
+<div class="stock-row">
+<div class="stock-row-label">
+<div class="stock-row-name">🔫 Machinery</div>
+<div class="stock-row-cost">1000 Gold</div>
+</div>
+<button id="buyMachineryBtn" onclick="buyWeaponTier('machinery')">Buy/Upgrade</button>
+</div>
+
+<div class="stock-row">
+<div class="stock-row-label">
+<div class="stock-row-name">🚀 Missile</div>
+<div class="stock-row-cost">3000 Gold</div>
+</div>
+<button id="buyMissileBtn" onclick="buyWeaponTier('missile')">Buy/Upgrade</button>
+</div>
+
+</div>
+
+<div class="stock-section">
+<h3>Defense</h3>
+
+<div class="stock-row">
+<div class="stock-row-label">
+<div class="stock-row-name">🏰 Castle 2</div>
+<div class="stock-row-cost">500 Gold</div>
+</div>
+<button id="castle2Btn" onclick="upgradeFortressTier(2)">Buy/Upgrade</button>
+</div>
+
+<div class="stock-row">
+<div class="stock-row-label">
+<div class="stock-row-name">🏰 Castle 3</div>
+<div class="stock-row-cost">1000 Gold</div>
+</div>
+<button id="castle3Btn" onclick="upgradeFortressTier(3)">Buy/Upgrade</button>
+</div>
+
+</div>
+
+<button class="stock-close" onclick="closeStockPanel()">CLOSE</button>
+
+</div>
+</div>
+
+<!-- ===== END GAME PANEL ===== -->
+<div id="endOverlay" class="stock-overlay">
+<div class="stock-panel">
+
+<h2 id="endTitle">GAME OVER</h2>
+<div class="stock-sub" id="endSubtitle"></div>
+
+<div class="stock-section" id="endStats"></div>
+
+<button class="stock-close" onclick="backToTitle()">NEW GAME</button>
+
+</div>
+</div>
+
+<script>
+
+// =====================================================
+// CROWN & CONQUEST
+// =====================================================
+
+let ROWS = 10;
+let COLS = 12;
+
+let TILE_SIZE = 61;
+
+let hardMode = false;
+
+let turn = 1;
+let actions = 3;
+
+let gold = 600;
+let food = 350;
+let influence = 60;
+
+let selectedAction = null;
+
+let gameOver = false;
+
+let claimCount = 0;
+
+let sandboxMode = false;
+
+let alliances = {};
+
+let stats = {
+    battlesWon: 0,
+    battlesLost: 0,
+    peakTerritories: 0
+};
+
+
+// =====================================================
+// SANDBOX GOLD HELPERS
+// =====================================================
+
+function canAfford(amount) {
+    return sandboxMode || gold >= amount;
+}
+
+function spendGold(amount) {
+    if(!sandboxMode) {
+        gold -= amount;
+    }
+}
+
+
+// =====================================================
+// KINGDOMS
+// =====================================================
+
+const kingdoms = {
+
+    YOU: {
+        name: "Your Kingdom",
+        class: "player",
+        aggression: 0
+    },
+
+    DRAVEN: {
+        name: "Draven",
+        class: "draven",
+        aggression: 85
+    },
+
+    VEYRA: {
+        name: "Veyra",
+        class: "veyra",
+        aggression: 55
+    },
+
+    SOLMERE: {
+        name: "Solmere",
+        class: "solmere",
+        aggression: 35
+    },
+
+    NEUTRAL: {
+        name: "Neutral",
+        class: "neutral",
+        aggression: 0
+    }
+};
+
+
+// =====================================================
+// START GAME (DIFFICULTY SELECT)
+// =====================================================
+
+function startGame(mode) {
+
+    hardMode = (mode === "hard");
+    sandboxMode = (mode === "sandbox");
+
+    // Reset all game state in case this isn't the first game started
+    turn = 1;
+    actions = 3;
+    gold = sandboxMode ? 999999 : 600;
+    food = 350;
+    influence = 60;
+    selectedAction = null;
+    gameOver = false;
+    claimCount = 0;
+    alliances = {};
+    stats = { battlesWon: 0, battlesLost: 0, peakTerritories: 0 };
+    map = [];
+
+    if(hardMode) {
+
+        ROWS = 19;
+        COLS = 19;
+        TILE_SIZE = 40;
+
+        kingdoms.IRONHOLM = {
+            name: "Ironholm",
+            class: "ironholm",
+            aggression: 55
+        };
+
+        // Smarter, more aggressive AI on Hard
+        kingdoms.DRAVEN.aggression = 92;
+        kingdoms.VEYRA.aggression = 68;
+        kingdoms.SOLMERE.aggression = 50;
+
+    } else {
+
+        ROWS = 10;
+        COLS = 12;
+        TILE_SIZE = 61;
+
+        delete kingdoms.IRONHOLM;
+
+        kingdoms.DRAVEN.aggression = 85;
+        kingdoms.VEYRA.aggression = 55;
+        kingdoms.SOLMERE.aggression = 35;
+    }
+
+    document.getElementById(
+        "startOverlay"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "gameWrapper"
+    ).classList.remove("hidden");
+
+    const mapElement =
+        document.getElementById("map");
+
+    mapElement.style.gridTemplateColumns =
+        "repeat(" + COLS + ", " + TILE_SIZE + "px)";
+
+    mapElement.style.gridTemplateRows =
+        "repeat(" + ROWS + ", " + TILE_SIZE + "px)";
+
+    createMap();
+    drawMap();
+    updateUI();
+
+    logMessage(
+        "Welcome, ruler.",
+        "good"
+    );
+
+    logMessage(
+        "Your kingdom begins with four provinces."
+    );
+
+    logMessage(
+        "Neutral land can now be purchased."
+    );
+
+    if(hardMode) {
+
+        logMessage(
+            "IRONHOLM has entered the realm, strong as Veyra.",
+            "warning"
+        );
+
+        logMessage(
+            "All rival kingdoms are fighting smarter and harder.",
+            "warning"
+        );
+    }
+
+    if(sandboxMode) {
+
+        logMessage(
+            "SANDBOX MODE: Gold is unlimited. Build and experiment freely.",
+            "good"
+        );
+    }
+
+    logMessage(
+        "The other kingdoms will expand on their own."
+    );
+
+    logMessage(
+        "Control 60% of the realm to win."
+    );
+}
+
+
+// =====================================================
+// MAP
+// =====================================================
+
+let map = [];
+
+
+// =====================================================
+// CREATE MAP
+// =====================================================
+
+function createMap() {
+
+    // Starting region boundaries, scaled to board size so the
+    // same logic works for both the Easy (12x10) and Hard (19x19) boards.
+    const youColMax = Math.floor(COLS * 0.15);
+    const youRowMin = Math.floor(ROWS * 0.3);
+    const youRowMax = Math.floor(ROWS * 0.65);
+
+    const dravenColMin = Math.ceil(COLS * 0.83);
+    const dravenRowMax = Math.floor(ROWS * 0.25);
+
+    const veyraColMin = Math.ceil(COLS * 0.75);
+    const veyraRowMin = Math.ceil(ROWS * 0.7);
+
+    const solmereColMin = Math.round(COLS * 0.4);
+    const solmereColMax = Math.floor(COLS * 0.58);
+    const solmereRowMin = Math.floor(ROWS * 0.3);
+    const solmereRowMax = Math.floor(ROWS * 0.55);
+
+    // Ironholm mirrors Veyra's corner into the bottom-left (Hard mode only)
+    const ironholmColMax = (COLS - 1) - veyraColMin;
+    const ironholmRowMin = veyraRowMin;
+
+    for(let r = 0; r < ROWS; r++) {
+
+        map[r] = [];
+
+        for(let c = 0; c < COLS; c++) {
+
+            let owner = "NEUTRAL";
+            let army = 0;
+
+            // PLAYER START
+            if(c <= youColMax && r >= youRowMin && r <= youRowMax) {
+
+                owner = "YOU";
+                army = 80;
+            }
+
+            // DRAVEN START
+            if(c >= dravenColMin && r <= dravenRowMax) {
+
+                owner = "DRAVEN";
+                army = 90;
+            }
+
+            // VEYRA START
+            if(c >= veyraColMin && r >= veyraRowMin) {
+
+                owner = "VEYRA";
+                army = 75;
+            }
+
+            // SOLMERE START
+            if(c >= solmereColMin && c <= solmereColMax &&
+               r >= solmereRowMin && r <= solmereRowMax) {
+
+                owner = "SOLMERE";
+                army = 60;
+            }
+
+            // IRONHOLM START (Hard mode only, as strong as Veyra)
+            if(hardMode &&
+               c <= ironholmColMax && r >= ironholmRowMin) {
+
+                owner = "IRONHOLM";
+                army = 75;
+            }
+
+            let property = "plain";
+
+            // Random farms
+            if(Math.random() < .13) {
+                property = "farm";
+            }
+
+            // Random cities
+            if(Math.random() < .06) {
+                property = "city";
+            }
+
+            map[r][c] = {
+
+                row: r,
+                col: c,
+
+                owner: owner,
+
+                army: army,
+
+                fortress: false,
+
+                fortressLevel: 0,
+
+                weapon: "none",
+
+                weaponBonus: 0,
+
+                property: property,
+
+                revealed: true
+            };
+        }
+    }
+
+    // Starting fortresses — one capital fortress per kingdom,
+    // located automatically so this scales with board size.
+
+    function setCapitalFortress(owner) {
+
+        for(let r = 0; r < ROWS; r++) {
+
+            for(let c = 0; c < COLS; c++) {
+
+                if(map[r][c].owner === owner) {
+
+                    map[r][c].fortress = true;
+                    map[r][c].fortressLevel = 1;
+                    return;
+                }
+            }
+        }
+    }
+
+    setCapitalFortress("YOU");
+    setCapitalFortress("DRAVEN");
+    setCapitalFortress("VEYRA");
+    setCapitalFortress("SOLMERE");
+
+    if(hardMode) {
+        setCapitalFortress("IRONHOLM");
+    }
+}
+
+
+// =====================================================
+// DEFENSE BONUS (from fortress level)
+// =====================================================
+
+function getDefenseBonus(tile) {
+
+    return (tile.fortressLevel || 0) * 25;
+}
+
+
+// =====================================================
+// BATTLE FLASH (VISUAL POLISH)
+// =====================================================
+
+function flashBattle(win) {
+
+    const el =
+        document.getElementById("map");
+
+    const cls =
+        win ? "flash-good" : "flash-bad";
+
+    el.classList.remove("flash-good", "flash-bad");
+
+    void el.offsetWidth;
+
+    el.classList.add(cls);
+
+    setTimeout(() => {
+        el.classList.remove(cls);
+    }, 650);
+}
+
+
+// =====================================================
+// DRAW MAP
+// =====================================================
+
+function drawMap() {
+
+    const mapElement =
+        document.getElementById("map");
+
+    mapElement.innerHTML = "";
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            const button =
+                document.createElement("div");
+
+            button.className =
+                "tile " +
+                kingdoms[tile.owner].class +
+                (hardMode ? " tile-small" : "");
+
+            let name =
+                kingdoms[tile.owner].name;
+
+            if(tile.owner === "YOU") {
+                name = "YOU";
+            }
+
+            let propertyIcon = "";
+
+            if(tile.property === "farm") {
+                propertyIcon = "🌾";
+            }
+
+            if(tile.property === "city") {
+                propertyIcon = "🏙";
+            }
+
+            let html = `
+                <b>${name}</b>
+                <span>⚔ ${tile.army}</span>
+            `;
+
+            if(tile.fortressLevel > 0) {
+                html += `<span class="fortress">🏰x${tile.fortressLevel}</span>`;
+            }
+
+            if(tile.weapon === "machinery") {
+                html += `<span>🔫</span>`;
+            }
+
+            if(tile.weapon === "missile") {
+                html += `<span>🚀</span>`;
+            }
+
+            if(tile.owner !== "YOU" &&
+               tile.owner !== "NEUTRAL" &&
+               alliances[tile.owner]) {
+
+                html += `<span title="Peace treaty">🤝</span>`;
+            }
+
+            if(propertyIcon) {
+                html += `<span>${propertyIcon}</span>`;
+            }
+
+            button.innerHTML = html;
+
+            button.onclick =
+                () => tileClicked(r, c);
+
+            mapElement.appendChild(button);
+        }
+    }
+}
+
+
+// =====================================================
+// CHOOSE COMMAND
+// =====================================================
+
+function chooseAction(action) {
+
+    if(gameOver) return;
+
+    if(actions <= 0) {
+
+        logMessage(
+            "No actions remaining. End your turn.",
+            "warning"
+        );
+
+        return;
+    }
+
+    selectedAction = action;
+
+    document
+        .querySelectorAll(".actions button")
+        .forEach(button =>
+            button.classList.remove("active")
+        );
+
+    const button =
+        document.getElementById(action + "Btn");
+
+    if(button) {
+        button.classList.add("active");
+    }
+
+    const descriptions = {
+
+        attack:
+        "ATTACK: Select an adjacent enemy territory.",
+
+        ally:
+        "ALLY: Select an enemy territory to offer that kingdom peace (3300 Gold).",
+
+        claim:
+        "CLAIM: Select an adjacent neutral territory.",
+
+        defend:
+        "DEFEND: Select your territory to build a fortress.",
+
+        build:
+        "BUILD: Select your territory to recruit soldiers.",
+
+        spy:
+        "SPY: Select an enemy territory.",
+
+        stock:
+        "STOCK: Select your territory to buy/upgrade a weapon or upgrade its fortress."
+    };
+
+    document.getElementById(
+        "commandText"
+    ).textContent =
+        descriptions[action];
+
+    logMessage(
+        "Command selected: " +
+        action.toUpperCase(),
+        "info"
+    );
+}
+
+
+// =====================================================
+// TILE CLICK
+// =====================================================
+
+function tileClicked(r, c) {
+
+    if(gameOver) return;
+
+    if(!selectedAction) {
+
+        logMessage(
+            "Choose a command first.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const tile = map[r][c];
+
+    switch(selectedAction) {
+
+        case "attack":
+            attack(tile);
+            break;
+
+        case "ally":
+            ally(tile);
+            break;
+
+        case "claim":
+            claim(tile);
+            break;
+
+        case "defend":
+            defend(tile);
+            break;
+
+        case "build":
+            build(tile);
+            break;
+
+        case "spy":
+            spy(tile);
+            break;
+
+        case "stock":
+            stock(tile);
+            break;
+    }
+
+    selectedAction = null;
+
+    document
+        .querySelectorAll(".actions button")
+        .forEach(button =>
+            button.classList.remove("active")
+        );
+
+    updateUI();
+
+    checkVictory();
+}
+
+
+// =====================================================
+// ADJACENCY
+// =====================================================
+
+function isAdjacent(a, b) {
+
+    const distance =
+        Math.abs(a.row - b.row) +
+        Math.abs(a.col - b.col);
+
+    return distance === 1;
+}
+
+
+// =====================================================
+// FIND ADJACENT PLAYER TERRITORY
+// =====================================================
+
+function hasAdjacentPlayer(tile) {
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const other = map[r][c];
+
+            if(
+                other.owner === "YOU" &&
+                isAdjacent(other, tile)
+            ) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+
+// =====================================================
+// CLAIM
+// =====================================================
+
+function claim(target) {
+
+    if(target.owner !== "NEUTRAL") {
+
+        logMessage(
+            "You can only claim neutral territory.",
+            "warning"
+        );
+
+        return;
+    }
+
+    if(!hasAdjacentPlayer(target)) {
+
+        logMessage(
+            "You can only claim territory next to your kingdom.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const price =
+        getClaimPrice();
+
+    if(!canAfford(price)) {
+
+        logMessage(
+            "You need " +
+            price +
+            " Gold to claim this property.",
+            "warning"
+        );
+
+        return;
+    }
+
+    spendGold(price);
+
+    target.owner = "YOU";
+
+    target.army = 15;
+
+    claimCount++;
+
+    let bonus = "";
+
+    if(target.property === "farm") {
+
+        food += 45;
+
+        bonus =
+            " The farm produced +45 Food.";
+    }
+
+    if(target.property === "city") {
+
+        influence += 10;
+
+        bonus =
+            " The city granted +10 Influence.";
+    }
+
+    logMessage(
+        "PROPERTY CLAIMED for " +
+        price +
+        " Gold." +
+        bonus,
+        "good"
+    );
+
+    actions--;
+}
+
+
+// =====================================================
+// CLAIM PRICE
+// =====================================================
+
+function getClaimPrice() {
+
+    // 10x cheaper base price than before, so CLAIM stays viable
+    // even as rival kingdoms race ahead on land.
+    return Math.floor(
+        10 *
+        Math.pow(1.35, claimCount)
+    );
+}
+
+
+// =====================================================
+// ATTACK
+// =====================================================
+
+function attack(target) {
+
+    if(target.owner === "YOU") {
+
+        logMessage(
+            "That territory already belongs to you.",
+            "warning"
+        );
+
+        return;
+    }
+
+    if(target.owner === "NEUTRAL") {
+
+        logMessage(
+            "Neutral land must be CLAIMED, not attacked.",
+            "warning"
+        );
+
+        return;
+    }
+
+    if(alliances[target.owner]) {
+
+        logMessage(
+            "You have a peace treaty with " +
+            kingdoms[target.owner].name +
+            ". You cannot attack them.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const source =
+        findBestAttackArmy(target);
+
+    if(!source) {
+
+        logMessage(
+            "No army is adjacent to that enemy territory.",
+            "warning"
+        );
+
+        return;
+    }
+
+    // Player attacks hit harder than a plain army-vs-army roll —
+    // this gives you a real path to expand even when gold is
+    // too scarce to CLAIM neutral land.
+    let playerPower =
+        source.army +
+        20 +
+        random(15, 45) +
+        (source.weaponBonus || 0);
+
+    let enemyPower =
+        target.army +
+        random(10, 40) +
+        getDefenseBonus(target);
+
+    logMessage("");
+    logMessage(
+        "⚔ BATTLE AGAINST " +
+        kingdoms[target.owner].name
+    );
+
+    if(source.weaponBonus) {
+
+        logMessage(
+            "Weapon bonus: +" +
+            source.weaponBonus,
+            "info"
+        );
+    }
+
+    logMessage(
+        "Your strength: " +
+        playerPower
+    );
+
+    logMessage(
+        "Enemy strength: " +
+        enemyPower
+    );
+
+    if(playerPower >= enemyPower) {
+
+        const oldOwner = target.owner;
+
+        target.owner = "YOU";
+
+        target.army =
+            Math.max(
+                12,
+                Math.floor(source.army / 2)
+            );
+
+        source.army =
+            Math.max(
+                5,
+                Math.floor(source.army / 2)
+            );
+
+        // GOLD REWARD — bumped up, since conquest is now a
+        // realistic way to grow when CLAIM prices spike.
+        const reward =
+            100 +
+            Math.floor(
+                target.army * .6
+            );
+
+        gold += reward;
+
+        influence += 3;
+
+        stats.battlesWon++;
+
+        flashBattle(true);
+
+        logMessage(
+            "VICTORY! You captured territory from " +
+            kingdoms[oldOwner].name + ".",
+            "good"
+        );
+
+        logMessage(
+            "+" + reward + " Gold",
+            "goldText"
+        );
+
+        logMessage(
+            "+3 Influence"
+        );
+
+    } else {
+
+        source.army =
+            Math.max(
+                8,
+                Math.floor(source.army * .65)
+            );
+
+        target.army =
+            Math.max(
+                5,
+                Math.floor(target.army * .7)
+            );
+
+        stats.battlesLost++;
+
+        flashBattle(false);
+
+        logMessage(
+            "DEFEAT. Your forces were pushed back.",
+            "warning"
+        );
+    }
+
+    actions--;
+}
+
+
+// =====================================================
+// FIND BEST ATTACK ARMY
+// =====================================================
+
+function findBestAttackArmy(target) {
+
+    let best = null;
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            if(
+                tile.owner === "YOU" &&
+                tile.army > 0 &&
+                isAdjacent(tile, target)
+            ) {
+
+                if(
+                    !best ||
+                    tile.army > best.army
+                ) {
+                    best = tile;
+                }
+            }
+        }
+    }
+
+    return best;
+}
+
+
+// =====================================================
+// ALLY (PEACE TREATY)
+// =====================================================
+
+function ally(target) {
+
+    if(target.owner === "YOU" || target.owner === "NEUTRAL") {
+
+        logMessage(
+            "Select an enemy kingdom's territory to offer peace.",
+            "warning"
+        );
+
+        return;
+    }
+
+    if(alliances[target.owner]) {
+
+        logMessage(
+            "You already have a peace treaty with " +
+            kingdoms[target.owner].name + ".",
+            "warning"
+        );
+
+        return;
+    }
+
+    const cost = 3300;
+
+    if(!canAfford(cost)) {
+
+        logMessage(
+            "You need " +
+            cost +
+            " Gold to offer a peace treaty.",
+            "warning"
+        );
+
+        return;
+    }
+
+    spendGold(cost);
+
+    alliances[target.owner] = true;
+
+    logMessage(
+        "🤝 PEACE TREATY signed with " +
+        kingdoms[target.owner].name +
+        "! Neither side will attack the other.",
+        "good"
+    );
+
+    actions--;
+}
+
+
+// =====================================================
+// DEFEND
+// =====================================================
+
+function defend(target) {
+
+    if(target.owner !== "YOU") {
+
+        logMessage(
+            "You can only defend your own territory.",
+            "warning"
+        );
+
+        return;
+    }
+
+    if(target.fortress) {
+
+        logMessage(
+            "This territory already has a fortress."
+        );
+
+        return;
+    }
+
+    target.fortress = true;
+    target.fortressLevel = 1;
+
+    logMessage(
+        "🏰 Fortress constructed.",
+        "good"
+    );
+
+    actions--;
+}
+
+
+// =====================================================
+// BUILD
+// =====================================================
+
+function build(target) {
+
+    if(target.owner !== "YOU") {
+
+        logMessage(
+            "You can only build in your territory.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const cost = 100;
+
+    if(!canAfford(cost)) {
+
+        logMessage(
+            "Not enough Gold.",
+            "warning"
+        );
+
+        return;
+    }
+
+    spendGold(cost);
+
+    let soldiers = 30;
+
+    if(target.property === "city") {
+        soldiers += 10;
+    }
+
+    target.army += soldiers;
+
+    logMessage(
+        "Military infrastructure built.",
+        "good"
+    );
+
+    logMessage(
+        "+" + soldiers + " soldiers."
+    );
+
+    actions--;
+}
+
+
+// =====================================================
+// SPY
+// =====================================================
+
+function spy(target) {
+
+    if(
+        target.owner === "YOU" ||
+        target.owner === "NEUTRAL"
+    ) {
+
+        logMessage(
+            "There is no enemy intelligence here.",
+            "warning"
+        );
+
+        return;
+    }
+
+    if(influence < 5) {
+
+        logMessage(
+            "You need 5 Influence to conduct espionage.",
+            "warning"
+        );
+
+        return;
+    }
+
+    influence -= 5;
+
+    const accuracy =
+        random(-8, 8);
+
+    const estimate =
+        Math.max(
+            1,
+            target.army + accuracy
+        );
+
+    logMessage("");
+    logMessage(
+        "===== INTELLIGENCE REPORT =====",
+        "info"
+    );
+
+    logMessage(
+        "Kingdom: " +
+        kingdoms[target.owner].name
+    );
+
+    logMessage(
+        "Estimated Army: " +
+        estimate
+    );
+
+    logMessage(
+        "Fortress: " +
+        (target.fortress ? "YES" : "NO")
+    );
+
+    logMessage(
+        "Province type: " +
+        target.property.toUpperCase()
+    );
+
+    logMessage(
+        "-5 Influence"
+    );
+
+    // SABOTAGE — if you have enough spare Influence, your spies
+    // also attempt to weaken this territory's garrison.
+    const sabotageCost = 15;
+
+    if(influence >= sabotageCost) {
+
+        const success =
+            Math.random() < .6;
+
+        influence -= sabotageCost;
+
+        if(success) {
+
+            const loss =
+                Math.floor(
+                    target.army *
+                    (.2 + Math.random() * .15)
+                );
+
+            target.army =
+                Math.max(
+                    5,
+                    target.army - loss
+                );
+
+            logMessage("");
+            logMessage(
+                "🗡 SABOTAGE SUCCESSFUL! " +
+                kingdoms[target.owner].name +
+                "'s garrison was weakened by " +
+                loss + " soldiers.",
+                "good"
+            );
+
+        } else {
+
+            logMessage("");
+            logMessage(
+                "🗡 Sabotage attempt failed — your spies were discovered. Lost " +
+                sabotageCost + " Influence.",
+                "warning"
+            );
+        }
+    }
+
+    actions--;
+}
+
+
+// =====================================================
+// STOCK (WEAPONS & FORTRESS MARKET)
+// =====================================================
+
+let currentStockTile = null;
+
+function stock(target) {
+
+    if(target.owner !== "YOU") {
+
+        logMessage(
+            "You can only stock up your own territory.",
+            "warning"
+        );
+
+        return;
+    }
+
+    currentStockTile = target;
+
+    openStockPanel();
+}
+
+
+function openStockPanel() {
+
+    document.getElementById(
+        "stockOverlay"
+    ).classList.add("open");
+
+    refreshStockPanel();
+}
+
+
+function closeStockPanel() {
+
+    document.getElementById(
+        "stockOverlay"
+    ).classList.remove("open");
+
+    currentStockTile = null;
+}
+
+
+function refreshStockPanel() {
+
+    if(!currentStockTile) return;
+
+    const t = currentStockTile;
+
+    document.getElementById(
+        "stockTileLabel"
+    ).textContent =
+        "Province (" + t.row + ", " + t.col + ") — " +
+        "Weapon: " +
+        (t.weapon === "none" ? "None" :
+         t.weapon.charAt(0).toUpperCase() + t.weapon.slice(1)) +
+        " | Castle Level: " +
+        (t.fortressLevel || 0) + "/3";
+
+    const machineryBtn =
+        document.getElementById("buyMachineryBtn");
+
+    const missileBtn =
+        document.getElementById("buyMissileBtn");
+
+    const castle2Btn =
+        document.getElementById("castle2Btn");
+
+    const castle3Btn =
+        document.getElementById("castle3Btn");
+
+    // Machinery button state
+    if(t.weapon === "none") {
+
+        machineryBtn.disabled = !canAfford(1000);
+        machineryBtn.textContent = "Buy/Upgrade";
+
+    } else {
+
+        machineryBtn.disabled = true;
+        machineryBtn.textContent = "Owned";
+    }
+
+    // Missile button state
+    if(t.weapon === "missile") {
+
+        missileBtn.disabled = true;
+        missileBtn.textContent = "Owned";
+
+    } else if(t.weapon === "machinery") {
+
+        missileBtn.disabled = !canAfford(3000);
+        missileBtn.textContent = "Buy/Upgrade";
+
+    } else {
+
+        missileBtn.disabled = true;
+        missileBtn.textContent = "Needs Machinery";
+    }
+
+    const level = t.fortressLevel || 0;
+
+    // Castle 2 button state
+    if(level >= 2) {
+
+        castle2Btn.disabled = true;
+        castle2Btn.textContent = "Owned";
+
+    } else if(level === 1) {
+
+        castle2Btn.disabled = !canAfford(500);
+        castle2Btn.textContent = "Buy/Upgrade";
+
+    } else {
+
+        castle2Btn.disabled = true;
+        castle2Btn.textContent = "Needs Castle 1";
+    }
+
+    // Castle 3 button state
+    if(level >= 3) {
+
+        castle3Btn.disabled = true;
+        castle3Btn.textContent = "Owned";
+
+    } else if(level === 2) {
+
+        castle3Btn.disabled = !canAfford(1000);
+        castle3Btn.textContent = "Buy/Upgrade";
+
+    } else {
+
+        castle3Btn.disabled = true;
+        castle3Btn.textContent = "Needs Castle 2";
+    }
+}
+
+
+function buyWeaponTier(tier) {
+
+    if(gameOver || !currentStockTile) return;
+
+    if(actions <= 0) {
+
+        logMessage(
+            "No actions remaining. End your turn.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const t = currentStockTile;
+
+    if(tier === "machinery") {
+
+        if(t.weapon !== "none") {
+
+            logMessage(
+                "This province already owns a weapon.",
+                "warning"
+            );
+
+            return;
+        }
+
+        if(!canAfford(1000)) {
+
+            logMessage(
+                "You need 1000 Gold for Machinery.",
+                "warning"
+            );
+
+            return;
+        }
+
+        spendGold(1000);
+        t.weapon = "machinery";
+        t.weaponBonus = 40;
+
+        logMessage(
+            "🔫 Machinery deployed for 1000 Gold! Attacks from this province hit harder.",
+            "good"
+        );
+
+    } else if(tier === "missile") {
+
+        if(t.weapon !== "machinery") {
+
+            logMessage(
+                "You need Machinery before upgrading to a Missile.",
+                "warning"
+            );
+
+            return;
+        }
+
+        if(!canAfford(3000)) {
+
+            logMessage(
+                "You need 3000 Gold for a Missile.",
+                "warning"
+            );
+
+            return;
+        }
+
+        spendGold(3000);
+        t.weapon = "missile";
+        t.weaponBonus = 100;
+
+        logMessage(
+            "🚀 Missile deployed for 3000 Gold! Attacks from this province hit much harder.",
+            "good"
+        );
+    }
+
+    actions--;
+
+    refreshStockPanel();
+    updateUI();
+    checkVictory();
+}
+
+
+function upgradeFortressTier(level) {
+
+    if(gameOver || !currentStockTile) return;
+
+    if(actions <= 0) {
+
+        logMessage(
+            "No actions remaining. End your turn.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const t = currentStockTile;
+
+    const current = t.fortressLevel || 0;
+
+    if(level === 2) {
+
+        if(current !== 1) {
+
+            logMessage(
+                "This province needs a level 1 Castle first (use DEFEND).",
+                "warning"
+            );
+
+            return;
+        }
+
+        if(!canAfford(500)) {
+
+            logMessage(
+                "You need 500 Gold to upgrade to Castle 2.",
+                "warning"
+            );
+
+            return;
+        }
+
+        spendGold(500);
+        t.fortressLevel = 2;
+
+    } else if(level === 3) {
+
+        if(current !== 2) {
+
+            logMessage(
+                "This province needs a level 2 Castle first.",
+                "warning"
+            );
+
+            return;
+        }
+
+        if(!canAfford(1000)) {
+
+            logMessage(
+                "You need 1000 Gold to upgrade to Castle 3.",
+                "warning"
+            );
+
+            return;
+        }
+
+        spendGold(1000);
+        t.fortressLevel = 3;
+    }
+
+    t.fortress = true;
+
+    logMessage(
+        "🏰 Fortress upgraded to Castle " +
+        t.fortressLevel +
+        "/3. Defense increased.",
+        "good"
+    );
+
+    actions--;
+
+    refreshStockPanel();
+    updateUI();
+    checkVictory();
+}
+
+
+// =====================================================
+// INSIGHT
+// =====================================================
+
+function royalInsight() {
+
+    if(gameOver) return;
+
+    const enemyTiles = [];
+
+    const neutralTiles = [];
+
+    const playerTiles = [];
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            if(tile.owner === "YOU") {
+                playerTiles.push(tile);
+            }
+            else if(tile.owner === "NEUTRAL") {
+                neutralTiles.push(tile);
+            }
+            else {
+                enemyTiles.push(tile);
+            }
+        }
+    }
+
+    let message = "";
+
+    // Find weak enemy
+    let weakEnemy = null;
+
+    for(const tile of enemyTiles) {
+
+        if(
+            !weakEnemy ||
+            tile.army < weakEnemy.army
+        ) {
+            weakEnemy = tile;
+        }
+    }
+
+    // Find valuable neutral
+    let valuable = null;
+
+    for(const tile of neutralTiles) {
+
+        if(
+            tile.property === "city" ||
+            tile.property === "farm"
+        ) {
+
+            if(!valuable) {
+                valuable = tile;
+            }
+        }
+    }
+
+    if(
+        weakEnemy &&
+        weakEnemy.army < 70
+    ) {
+
+        message =
+            "A weak enemy province has been detected. " +
+            "A concentrated attack may succeed.";
+
+    }
+    else if(valuable) {
+
+        message =
+            "Our scouts report valuable neutral property. " +
+            "Consider claiming it before another kingdom does.";
+
+    }
+    else if(food < getPlayerArmy()) {
+
+        message =
+            "Food reserves are becoming dangerous. " +
+            "Expand farms or reduce military pressure.";
+
+    }
+    else {
+
+        message =
+            "Your kingdom is stable. " +
+            "Expand carefully and watch your borders.";
+    }
+
+    document.getElementById(
+        "insight"
+    ).textContent = message;
+
+    logMessage(
+        "Royal Insight has provided strategic intelligence.",
+        "good"
+    );
+}
+
+
+// =====================================================
+// END TURN
+// =====================================================
+
+function endTurn() {
+
+    if(gameOver) return;
+
+    selectedAction = null;
+
+    document
+        .querySelectorAll(".actions button")
+        .forEach(button =>
+            button.classList.remove("active")
+        );
+
+    turn++;
+
+    actions = 3;
+
+    // PASSIVE GOLD
+    const territoryCount =
+        countPlayerTerritories();
+
+    gold +=
+        25 +
+        territoryCount * 3;
+
+    // FOOD PRODUCTION
+    const farms =
+        countPlayerProperty("YOU", "farm");
+
+    food +=
+        farms * 15;
+
+    // FOOD CONSUMPTION
+    const army =
+        getPlayerArmy();
+
+    const foodCost =
+        Math.ceil(army / 20);
+
+    food -= foodCost;
+
+    logMessage("");
+    logMessage(
+        "========== TURN " +
+        turn +
+        " =========="
+    );
+
+    logMessage(
+        "+" +
+        (25 + territoryCount * 3) +
+        " Gold from your realm."
+    );
+
+    if(farms > 0) {
+
+        logMessage(
+            "+" +
+            (farms * 15) +
+            " Food from farms."
+        );
+    }
+
+    logMessage(
+        "-" +
+        foodCost +
+        " Food consumed by the army."
+    );
+
+    if(food <= 0) {
+
+        food = 0;
+
+        logMessage(
+            "⚠ FAMINE! Your army is suffering.",
+            "warning"
+        );
+
+        applyFamine();
+    }
+
+    // AI
+    aiTurn("DRAVEN");
+    aiTurn("VEYRA");
+    aiTurn("SOLMERE");
+
+    if(hardMode) {
+        aiTurn("IRONHOLM");
+    }
+
+    updateUI();
+
+    checkVictory();
+}
+
+
+// =====================================================
+// FAMINE
+// =====================================================
+
+function applyFamine() {
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            if(tile.owner === "YOU") {
+
+                tile.army =
+                    Math.max(
+                        5,
+                        Math.floor(
+                            tile.army * .90
+                        )
+                    );
+            }
+        }
+    }
+}
+
+
+// =====================================================
+// AI TURN
+// =====================================================
+
+function aiTurn(kingdom) {
+
+    const territories =
+        getTerritories(kingdom);
+
+    if(territories.length === 0) {
+        return;
+    }
+
+    // Each AI gets several decisions per turn — more on Hard mode
+    const decisionCount = hardMode ? 4 : 3;
+
+    for(let i = 0; i < decisionCount; i++) {
+
+        const choice =
+            decideAIAction(
+                kingdom,
+                territories
+            );
+
+        if(choice === "CLAIM") {
+            aiClaim(kingdom);
+        }
+
+        else if(choice === "ATTACK") {
+            aiAttack(kingdom);
+        }
+
+        else if(choice === "BUILD") {
+            aiBuild(kingdom);
+        }
+
+        else if(choice === "DEFEND") {
+            aiDefend(kingdom);
+        }
+
+        else if(choice === "MOVE") {
+            aiMove(kingdom);
+        }
+
+        else if(choice === "SPY") {
+            aiSpy(kingdom);
+        }
+    }
+}
+
+
+// =====================================================
+// AI DECISION MAKING
+// =====================================================
+
+function decideAIAction(
+    kingdom,
+    territories
+) {
+
+    const attackTargets =
+        getAttackTargets(kingdom);
+
+    const claimTargets =
+        getClaimTargets(kingdom);
+
+    const weakTerritory =
+        territories.find(
+            t =>
+                t.army < 50 &&
+                !t.fortress
+        );
+
+    const personality =
+        kingdoms[kingdom].aggression;
+
+    // Aggressive AI
+    if(
+        personality >= 75 &&
+        attackTargets.length > 0 &&
+        Math.random() < .50
+    ) {
+        return "ATTACK";
+    }
+
+    // Claim neutral land
+    if(
+        claimTargets.length > 0 &&
+        Math.random() < .38
+    ) {
+        return "CLAIM";
+    }
+
+    // Defend weak border
+    if(
+        weakTerritory &&
+        Math.random() < .25
+    ) {
+        return "DEFEND";
+    }
+
+    // Build
+    if(Math.random() < .30) {
+        return "BUILD";
+    }
+
+    // Attack
+    if(
+        attackTargets.length > 0 &&
+        Math.random() < .35
+    ) {
+        return "ATTACK";
+    }
+
+    // Spy
+    if(Math.random() < .10) {
+        return "SPY";
+    }
+
+    return "MOVE";
+}
+
+
+// =====================================================
+// AI CLAIM
+// =====================================================
+
+function aiClaim(kingdom) {
+
+    const targets =
+        getClaimTargets(kingdom);
+
+    if(targets.length === 0) return;
+
+    const target =
+        chooseBestProperty(targets);
+
+    target.owner = kingdom;
+
+    target.army = 15;
+
+    logMessage(
+        kingdoms[kingdom].name +
+        " claimed new territory."
+    );
+}
+
+
+// =====================================================
+// AI ATTACK
+// =====================================================
+
+function aiAttack(kingdom) {
+
+    const targets =
+        getAttackTargets(kingdom);
+
+    if(targets.length === 0) return;
+
+    // Prefer weak targets
+    targets.sort(
+        (a,b) =>
+            a.army - b.army
+    );
+
+    const target =
+        targets[0];
+
+    const sources =
+        getAdjacentFriendly(
+            target,
+            kingdom
+        );
+
+    if(sources.length === 0) return;
+
+    sources.sort(
+        (a,b) =>
+            b.army - a.army
+    );
+
+    const source =
+        sources[0];
+
+    if(source.army < 25) return;
+
+    // Smarter AI on Hard mode: don't throw away armies on
+    // hopeless attacks — require a real edge (accounting for
+    // fortress defense) before committing.
+    if(hardMode) {
+
+        const estimatedDefense =
+            target.army + getDefenseBonus(target);
+
+        if(source.army < estimatedDefense * 0.85) {
+            return;
+        }
+    }
+
+    let attackPower =
+        source.army +
+        random(10, 40) +
+        (source.weaponBonus || 0);
+
+    let defensePower =
+        target.army +
+        random(10, 40) +
+        getDefenseBonus(target);
+
+    if(attackPower >= defensePower) {
+
+        target.owner = kingdom;
+
+        target.army =
+            Math.max(
+                10,
+                Math.floor(
+                    source.army / 2
+                )
+            );
+
+        source.army =
+            Math.floor(
+                source.army / 2
+            );
+
+        logMessage(
+            kingdoms[kingdom].name +
+            " conquered a province!",
+            "warning"
+        );
+
+    } else {
+
+        source.army =
+            Math.max(
+                5,
+                Math.floor(
+                    source.army * .55
+                )
+            );
+
+        logMessage(
+            kingdoms[kingdom].name +
+            " failed an attack."
+        );
+    }
+}
+
+
+// =====================================================
+// AI BUILD
+// =====================================================
+
+function aiBuild(kingdom) {
+
+    const territories =
+        getTerritories(kingdom);
+
+    if(territories.length === 0) return;
+
+    const target =
+        territories[
+            Math.floor(
+                Math.random() *
+                territories.length
+            )
+        ];
+
+    let amount = 30;
+
+    if(target.property === "city") {
+        amount += 10;
+    }
+
+    target.army += amount;
+
+    logMessage(
+        kingdoms[kingdom].name +
+        " recruited " +
+        amount +
+        " soldiers."
+    );
+}
+
+
+// =====================================================
+// AI DEFEND
+// =====================================================
+
+function aiDefend(kingdom) {
+
+    const territories =
+        getTerritories(kingdom);
+
+    const candidates =
+        territories.filter(
+            t =>
+                !t.fortress &&
+                isNearEnemy(t, kingdom)
+        );
+
+    if(candidates.length === 0) return;
+
+    const target =
+        candidates[
+            Math.floor(
+                Math.random() *
+                candidates.length
+            )
+        ];
+
+    target.fortress = true;
+    target.fortressLevel = (target.fortressLevel || 0) + 1;
+
+    if(target.fortressLevel > 3) {
+        target.fortressLevel = 3;
+    }
+
+    logMessage(
+        kingdoms[kingdom].name +
+        " fortified a border (level " +
+        target.fortressLevel +
+        ")."
+    );
+}
+
+
+// =====================================================
+// AI MOVE
+// =====================================================
+
+function aiMove(kingdom) {
+
+    const territories =
+        getTerritories(kingdom);
+
+    for(const source of territories) {
+
+        if(source.army < 30) continue;
+
+        const neighbors =
+            getAdjacentFriendly(
+                source,
+                kingdom
+            );
+
+        if(neighbors.length > 0) {
+
+            const destination =
+                neighbors[
+                    Math.floor(
+                        Math.random() *
+                        neighbors.length
+                    )
+                ];
+
+            const amount =
+                Math.floor(
+                    source.army * .25
+                );
+
+            source.army -= amount;
+
+            destination.army += amount;
+
+            return;
+        }
+    }
+}
+
+
+// =====================================================
+// AI SPY
+// =====================================================
+
+function aiSpy(kingdom) {
+
+    const targets =
+        getAdjacentEnemies(kingdom);
+
+    if(targets.length === 0) return;
+
+    const target =
+        targets[
+            Math.floor(
+                Math.random() *
+                targets.length
+            )
+        ];
+
+    logMessage(
+        kingdoms[kingdom].name +
+        " gathered intelligence."
+    );
+}
+
+
+// =====================================================
+// TERRITORY HELPERS
+// =====================================================
+
+function getTerritories(kingdom) {
+
+    const result = [];
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            if(map[r][c].owner === kingdom) {
+                result.push(map[r][c]);
+            }
+        }
+    }
+
+    return result;
+}
+
+
+function getClaimTargets(kingdom) {
+
+    const result = [];
+
+    const territories =
+        getTerritories(kingdom);
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            if(tile.owner !== "NEUTRAL") continue;
+
+            for(const own of territories) {
+
+                if(isAdjacent(own, tile)) {
+
+                    result.push(tile);
+                    break;
+                }
+            }
+        }
+    }
+
+    return [...new Set(result)];
+}
+
+
+function getAttackTargets(kingdom) {
+
+    const result = [];
+
+    const territories =
+        getTerritories(kingdom);
+
+    for(const own of territories) {
+
+        for(let r = 0; r < ROWS; r++) {
+
+            for(let c = 0; c < COLS; c++) {
+
+                const tile = map[r][c];
+
+                if(
+                    tile.owner !== kingdom &&
+                    tile.owner !== "NEUTRAL" &&
+                    isAdjacent(own, tile)
+                ) {
+
+                    // Respect peace treaties in both directions
+                    if(alliances[kingdom] && tile.owner === "YOU") {
+                        continue;
+                    }
+
+                    if(kingdom === "YOU" && alliances[tile.owner]) {
+                        continue;
+                    }
+
+                    result.push(tile);
+                }
+            }
+        }
+    }
+
+    return [...new Set(result)];
+}
+
+
+function getAdjacentFriendly(
+    target,
+    kingdom
+) {
+
+    const result = [];
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            if(
+                tile.owner === kingdom &&
+                isAdjacent(tile, target)
+            ) {
+                result.push(tile);
+            }
+        }
+    }
+
+    return result;
+}
+
+
+function getAdjacentEnemies(kingdom) {
+
+    const result = [];
+
+    const territories =
+        getTerritories(kingdom);
+
+    for(const own of territories) {
+
+        for(let r = 0; r < ROWS; r++) {
+
+            for(let c = 0; c < COLS; c++) {
+
+                const tile = map[r][c];
+
+                if(
+                    tile.owner !== kingdom &&
+                    tile.owner !== "NEUTRAL" &&
+                    isAdjacent(own, tile)
+                ) {
+                    result.push(tile);
+                }
+            }
+        }
+    }
+
+    return [...new Set(result)];
+}
+
+
+function isNearEnemy(
+    tile,
+    kingdom
+) {
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const other = map[r][c];
+
+            if(
+                other.owner !== kingdom &&
+                other.owner !== "NEUTRAL" &&
+                isAdjacent(tile, other)
+            ) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+
+// =====================================================
+// CHOOSE BEST PROPERTY
+// =====================================================
+
+function chooseBestProperty(
+    targets
+) {
+
+    let best =
+        targets[0];
+
+    for(const tile of targets) {
+
+        let score = 0;
+
+        if(tile.property === "city") {
+            score += 50;
+        }
+
+        if(tile.property === "farm") {
+            score += 30;
+        }
+
+        score +=
+            random(0, 20);
+
+        if(!best.score ||
+           score > best.score) {
+
+            best = tile;
+            best.score = score;
+        }
+    }
+
+    return best;
+}
+
+
+// =====================================================
+// PLAYER PROPERTY COUNT
+// =====================================================
+
+function countPlayerTerritories() {
+
+    return getTerritories("YOU").length;
+}
+
+
+function countPlayerProperty(
+    owner,
+    property
+) {
+
+    let count = 0;
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            const tile = map[r][c];
+
+            if(
+                tile.owner === owner &&
+                tile.property === property
+            ) {
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
+
+
+// =====================================================
+// PLAYER ARMY
+// =====================================================
+
+function getPlayerArmy() {
+
+    let total = 0;
+
+    for(let r = 0; r < ROWS; r++) {
+
+        for(let c = 0; c < COLS; c++) {
+
+            if(map[r][c].owner === "YOU") {
+
+                total += map[r][c].army;
+            }
+        }
+    }
+
+    return total;
+}
+
+
+// =====================================================
+// VICTORY
+// =====================================================
+
+function checkVictory() {
+
+    const playerTerritories =
+        countPlayerTerritories();
+
+    const total =
+        ROWS * COLS;
+
+    const required =
+        Math.ceil(
+            total * .60
+        );
+
+    if(
+        playerTerritories >=
+        required
+    ) {
+
+        gameOver = true;
+
+        setTimeout(() => {
+            showEndScreen(true);
+        }, 100);
+
+        return;
+    }
+
+    if(playerTerritories === 0) {
+
+        gameOver = true;
+
+        setTimeout(() => {
+            showEndScreen(false);
+        }, 100);
+    }
+}
+
+
+// =====================================================
+// END GAME SCREEN
+// =====================================================
+
+function showEndScreen(victory) {
+
+    const total = ROWS * COLS;
+
+    const playerTerritories =
+        countPlayerTerritories();
+
+    const titleEl =
+        document.getElementById("endTitle");
+
+    titleEl.textContent =
+        victory ? "👑 VICTORY!" : "💀 DEFEAT";
+
+    titleEl.style.color =
+        victory ? "#7ed957" : "#e05a5a";
+
+    document.getElementById(
+        "endSubtitle"
+    ).textContent =
+        victory ?
+            "Your kingdom controls " +
+            playerTerritories + " of " + total +
+            " provinces." :
+            "Your kingdom has fallen.";
+
+    document.getElementById("endStats").innerHTML = `
+        <div class="stock-row">
+            <div class="stock-row-label"><div class="stock-row-name">Turns Played</div></div>
+            <b>${turn}</b>
+        </div>
+        <div class="stock-row">
+            <div class="stock-row-label"><div class="stock-row-name">Peak Territories</div></div>
+            <b>${stats.peakTerritories} / ${total}</b>
+        </div>
+        <div class="stock-row">
+            <div class="stock-row-label"><div class="stock-row-name">Battles Won</div></div>
+            <b>${stats.battlesWon}</b>
+        </div>
+        <div class="stock-row">
+            <div class="stock-row-label"><div class="stock-row-name">Battles Lost</div></div>
+            <b>${stats.battlesLost}</b>
+        </div>
+        <div class="stock-row">
+            <div class="stock-row-label"><div class="stock-row-name">Peace Treaties Signed</div></div>
+            <b>${Object.keys(alliances).length}</b>
+        </div>
+    `;
+
+    document.getElementById(
+        "endOverlay"
+    ).classList.add("open");
+}
+
+
+function backToTitle() {
+
+    document.getElementById(
+        "endOverlay"
+    ).classList.remove("open");
+
+    document.getElementById(
+        "gameWrapper"
+    ).classList.add("hidden");
+
+    document.getElementById(
+        "startOverlay"
+    ).classList.remove("hidden");
+}
+
+
+// =====================================================
+// UI
+// =====================================================
+
+function updateUI() {
+
+    document.getElementById(
+        "turnDisplay"
+    ).textContent =
+        "TURN " + turn;
+
+    document.getElementById(
+        "actions"
+    ).textContent =
+        actions;
+
+    document.getElementById(
+        "gold"
+    ).textContent =
+        sandboxMode ? "∞" : gold;
+
+    document.getElementById(
+        "food"
+    ).textContent =
+        food;
+
+    document.getElementById(
+        "influence"
+    ).textContent =
+        influence;
+
+    document.getElementById(
+        "army"
+    ).textContent =
+        getPlayerArmy();
+
+    const currentTerritories =
+        countPlayerTerritories();
+
+    if(currentTerritories > stats.peakTerritories) {
+        stats.peakTerritories = currentTerritories;
+    }
+
+    drawMap();
+
+    // Show current claim price
+    const claimButton =
+        document.getElementById(
+            "claimBtn"
+        );
+
+    claimButton.title =
+        "Next claim costs " +
+        getClaimPrice() +
+        " Gold";
+}
+
+
+// =====================================================
+// LOG
+// =====================================================
+
+function logMessage(
+    message,
+    type = ""
+) {
+
+    const log =
+        document.getElementById(
+            "log"
+        );
+
+    const line =
+        document.createElement(
+            "div"
+        );
+
+    line.className =
+        "log-line " + type;
+
+    line.textContent =
+        message;
+
+    log.appendChild(line);
+
+    log.scrollTop =
+        log.scrollHeight;
+}
+
+
+// =====================================================
+// RANDOM
+// =====================================================
+
+function random(min, max) {
+
+    return Math.floor(
+        Math.random() *
+        (max - min + 1)
+    ) + min;
+}
+
+
+// =====================================================
+// START
+// =====================================================
+//
+// The game now starts from the difficulty-select screen —
+// see startGame(mode), triggered by the Easy/Hard mode cards.
+
+</script>
+
+</body>
+</html>
